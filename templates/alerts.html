@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MediAI – Alerts</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS-1.css') }}">
+    <style>
+        body { background:#020617; }
+        button { margin:0; }
+        .page-wrap { display:flex; min-height:calc(100vh - 66px); }
+        .sidebar { width:220px; background:#020617; display:flex; flex-direction:column; padding-top:24px; border-right:1px solid #0f2744; }
+        .sidebar .nav-label { font-size:.68rem; font-weight:700; letter-spacing:2px; color:#334155; padding:18px 20px 6px; text-transform:uppercase; }
+        .sidebar a { color:#94a3b8; padding:11px 20px; text-decoration:none; font-size:.9rem; font-weight:500; transition:all .25s; border-left:3px solid transparent; display:flex; align-items:center; gap:8px; }
+        .sidebar a:hover, .sidebar a.active { color:#22d3ee; border-left-color:#22d3ee; background:rgba(34,211,238,.05); }
+        .sidebar .logout { margin-top:auto; border-top:1px solid #0f2744; padding-top:12px; }
+        .main { flex:1; padding:28px 32px; }
+        .main h1 { color:#22d3ee; font-size:1.5rem; margin:0 0 24px; }
+
+        .alert-card { background:#0b1628; border-radius:10px; padding:18px 22px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:flex-start; }
+        .alert-critical { border:1px solid rgba(239,68,68,.4); }
+        .alert-warning  { border:1px solid rgba(245,158,11,.4); }
+        .alert-info     { border:1px solid rgba(34,211,238,.2); }
+        .alert-badge { font-size:.72rem; font-weight:700; text-transform:uppercase; padding:2px 8px; border-radius:10px; margin-bottom:6px; display:inline-block; }
+        .badge-critical { background:rgba(239,68,68,.2); color:#f87171; }
+        .badge-warning  { background:rgba(245,158,11,.2); color:#fbbf24; }
+        .badge-info     { background:rgba(34,211,238,.1); color:#22d3ee; }
+        .alert-msg { color:#e2e8f0; font-size:.9rem; margin-bottom:4px; }
+        .alert-meta { font-size:.76rem; color:#475569; }
+        .alert-meta a { color:#38bdf8; text-decoration:none; }
+        .empty { text-align:center; padding:60px 20px; color:#334155; }
+        .empty h2 { font-size:1.2rem; }
+    </style>
+</head>
+<body>
+<header class="top-header">
+    <h1>🏥 MediAI</h1>
+    <span style="color:#64748b; font-size:.85rem;">Smart Hospital Platform</span>
+</header>
+
+<div class="page-wrap">
+    <aside class="sidebar">
+        <span class="nav-label">Navigation</span>
+        <a href="{{ url_for('patients') }}">🧑‍⚕️ Patients</a>
+        <a href="{{ url_for('alerts') }}" class="active">🔔 Alerts</a>
+        <div class="logout">
+            <a href="{{ url_for('logout') }}">🚪 Logout</a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <h1>🔔 Active Alerts</h1>
+
+        {% if alerts %}
+            {% for a in alerts %}
+            <div class="alert-card alert-{{ a.alert_type }}">
+                <div>
+                    <span class="alert-badge badge-{{ a.alert_type }}">{{ a.alert_type }}</span>
+                    <div class="alert-msg">{{ a.message }}</div>
+                    <div class="alert-meta">
+                        Patient: <a href="{{ url_for('patient_detail', patient_id=a.patient_id) }}">{{ a.first_name }} {{ a.last_name }}</a>
+                        · {{ a.created_at[:16] }}
+                        · Dr. {{ a.doctor_username }}
+                    </div>
+                </div>
+                <a href="{{ url_for('patient_detail', patient_id=a.patient_id) }}" style="color:#22d3ee; font-size:.82rem; text-decoration:none; white-space:nowrap; margin-left:16px;">View Patient →</a>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty">
+                <h2>✅ No active alerts</h2>
+                <p>All patients are currently clear of alerts.</p>
+            </div>
+        {% endif %}
+    </main>
+</div>
+</body>
+</html>

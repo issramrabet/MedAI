@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MedAI – Patients</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS-1.css') }}">
+    <style>
+        /* ── reset overrides ── */
+        body { background: #020617; }
+        main h1 { margin-left: 0; font-size: 1.6rem; }
+        main p  { margin-left: 0; font-size: 1rem; }
+        button  { margin-left: 0; margin-top: 0; }
+        input   { margin-left: 0; margin-top: 0; }
+
+        /* ── layout ── */
+        .page-wrap { display: flex; min-height: calc(100vh - 66px); }
+
+        /* ── sidebar ── */
+        .sidebar { width: 220px; background: #020617; display:flex; flex-direction:column; padding-top:24px; border-right: 1px solid #0f2744; }
+        .sidebar .nav-label { font-size:.68rem; font-weight:700; letter-spacing:2px; color:#334155; padding:18px 20px 6px; text-transform:uppercase; }
+        .sidebar a { color:#94a3b8; padding:11px 20px; text-decoration:none; font-size:.9rem; font-weight:500; transition:all .25s; border-left:3px solid transparent; display:flex; align-items:center; gap:8px; }
+        .sidebar a:hover, .sidebar a.active { color:#22d3ee; border-left-color:#22d3ee; background:rgba(34,211,238,.05); }
+        .sidebar .logout { margin-top:auto; border-top:1px solid #0f2744; padding-top:12px; }
+
+        /* ── main content ── */
+        .main { flex:1; padding:28px 32px; overflow-y:auto; }
+
+        /* ── top bar ── */
+        .top-bar { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+        .top-bar h1 { color:#22d3ee; font-size:1.5rem; margin:0; }
+        .doctor-badge { background:#0b1628; border:1px solid #1e3a5f; padding:8px 16px; border-radius:8px; font-size:.85rem; color:#94a3b8; }
+        .doctor-badge span { color:#22d3ee; font-weight:600; }
+
+        /* ── search + add row ── */
+        .action-bar { display:flex; gap:12px; margin-bottom:24px; align-items:center; }
+        .search-input {
+            flex:1; background:#0b1628; border:1px solid #1e3a5f;
+            color:#e2e8f0; padding:10px 16px; border-radius:8px; font-size:.95rem;
+            width: auto; height: auto; margin:0;
+        }
+        .search-input:focus { outline:none; border-color:#22d3ee; }
+        .btn-add { padding:10px 20px; font-size:.9rem; border-radius:8px; cursor:pointer; white-space:nowrap; }
+
+        /* ── stats row ── */
+        .stats-row { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:28px; }
+        .stat-card { background:#0b1628; border:1px solid #1e3a5f; border-radius:10px; padding:18px 22px; }
+        .stat-card .num { font-size:2rem; font-weight:700; color:#22d3ee; }
+        .stat-card .lbl { font-size:.8rem; color:#64748b; margin-top:2px; }
+
+        /* ── patients grid ── */
+        .patients-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+
+        .patient-card {
+            background:#0b1628; border:1px solid #1e3a5f;
+            border-radius:10px; padding:20px; transition:all .25s;
+            display:flex; flex-direction:column; gap:10px;
+            cursor:pointer; text-decoration:none; color:inherit;
+        }
+        .patient-card:hover { border-color:#22d3ee; box-shadow:0 0 18px rgba(34,211,238,.12); transform:translateY(-2px); }
+
+        .patient-card .card-header { display:flex; align-items:center; gap:12px; }
+        .patient-avatar {
+            width:44px; height:44px; border-radius:50%;
+            background:linear-gradient(135deg,#22d3ee,#0284c7);
+            display:flex; align-items:center; justify-content:center;
+            font-weight:700; font-size:1rem; color:#020617; flex-shrink:0;
+        }
+        .patient-name { font-weight:600; font-size:1rem; color:#e2e8f0; }
+        .patient-meta { font-size:.8rem; color:#64748b; }
+
+        .patient-tags { display:flex; gap:6px; flex-wrap:wrap; }
+        .tag { font-size:.72rem; padding:3px 10px; border-radius:20px; font-weight:500; }
+        .tag-age  { background:rgba(34,211,238,.1); color:#22d3ee; border:1px solid rgba(34,211,238,.2); }
+        .tag-m    { background:rgba(56,189,248,.1); color:#38bdf8; border:1px solid rgba(56,189,248,.2); }
+        .tag-f    { background:rgba(244,114,182,.1); color:#f472b6; border:1px solid rgba(244,114,182,.2); }
+        .tag-blood{ background:rgba(239,68,68,.1); color:#f87171; border:1px solid rgba(239,68,68,.2); }
+
+        .patient-card .view-btn {
+            align-self:flex-end; font-size:.8rem; padding:6px 14px;
+            background:rgba(34,211,238,.1); color:#22d3ee;
+            border:1px solid rgba(34,211,238,.3); border-radius:6px;
+            font-weight:600; transition:all .2s; margin:0;
+        }
+        .patient-card:hover .view-btn { background:#22d3ee; color:#020617; }
+
+        /* ── empty state ── */
+        .empty { text-align:center; padding:60px 20px; color:#334155; }
+        .empty h2 { font-size:1.2rem; margin-bottom:8px; }
+
+        /* ── modal overlay ── */
+        .modal-overlay {
+            display:none; position:fixed; inset:0;
+            background:rgba(2,6,23,.85); backdrop-filter:blur(4px);
+            z-index:200; align-items:center; justify-content:center;
+        }
+        .modal-overlay.open { display:flex; }
+        .modal {
+            background:#0b1628; border:1px solid #22d3ee;
+            border-radius:14px; padding:36px; width:520px; max-height:90vh;
+            overflow-y:auto; box-shadow:0 0 60px rgba(34,211,238,.15);
+        }
+        .modal h2 { color:#22d3ee; margin:0 0 24px; font-size:1.2rem; }
+        .modal-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+        .modal-grid .full { grid-column:1/-1; }
+        .modal label { display:block; color:#94a3b8; font-size:.75rem; font-weight:600; letter-spacing:1px; text-transform:uppercase; margin-bottom:5px; }
+        .modal input, .modal select, .modal textarea {
+            width:100%; background:#0f1e36; border:1px solid #1e3a5f;
+            color:#e2e8f0; padding:9px 12px; border-radius:6px; font-size:.9rem;
+            margin:0; height:auto; font-family:inherit;
+        }
+        .modal textarea { height:80px; resize:vertical; }
+        .modal input:focus, .modal select:focus, .modal textarea:focus { outline:none; border-color:#22d3ee; }
+        .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:24px; }
+        .btn-cancel { background:#1e293b; color:#94a3b8; border:1px solid #334155; padding:9px 20px; border-radius:6px; cursor:pointer; font-weight:600; margin:0; }
+        .btn-cancel:hover { transform:none; box-shadow:none; background:#263148; }
+        .btn-submit { padding:9px 24px; border-radius:6px; cursor:pointer; font-size:.9rem; margin:0; }
+
+        /* flash */
+        .flash-messages { list-style:none; padding:0; margin:0 0 18px; }
+        .flash-messages li { background:rgba(16,185,129,.1); border:1px solid #10b981; color:#6ee7b7; padding:10px 14px; border-radius:6px; font-size:.9rem; }
+    </style>
+</head>
+<body>
+
+<header class="top-header">
+    <h1>🏥 MedAI</h1>
+    <span style="color:#64748b; font-size:.85rem;">Smart Hospital Platform</span>
+</header>
+
+<div class="page-wrap">
+    <aside class="sidebar">
+        <span class="nav-label">Navigation</span>
+        <a href="{{ url_for('patients') }}" class="active">🧑‍⚕️ Patients</a>
+        <a href="{{ url_for('alerts') }}">🔔 Alerts</a>
+        <div class="logout">
+            <a href="{{ url_for('logout') }}">🚪 Logout</a>
+        </div>
+    </aside>
+
+    <main class="main">
+        <div class="top-bar">
+            <h1>Patient Records</h1>
+            <div class="doctor-badge">
+                Dr. <span>{{ session.full_name or session.username }}</span>
+                {% if session.specialty %} · {{ session.specialty }}{% endif %}
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <ul class="flash-messages">{% for m in messages %}<li>✓ {{ m }}</li>{% endfor %}</ul>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="num">{{ patients | length }}</div>
+                <div class="lbl">{{ 'Filtered' if search else 'Total' }} Patients</div>
+            </div>
+            <div class="stat-card">
+                <div class="num">{{ patients | selectattr('gender','equalto','Male') | list | length }}</div>
+                <div class="lbl">Male Patients</div>
+            </div>
+            <div class="stat-card">
+                <div class="num">{{ patients | selectattr('gender','equalto','Female') | list | length }}</div>
+                <div class="lbl">Female Patients</div>
+            </div>
+        </div>
+
+        <!-- Action bar -->
+        <div class="action-bar">
+            <form method="GET" style="flex:1; display:flex; gap:12px;">
+                <input class="search-input" name="q" value="{{ search }}" placeholder="🔍  Search by name or phone…">
+                <button type="submit" style="padding:10px 18px; border-radius:8px; margin:0;">Search</button>
+                {% if search %}
+                    <a href="{{ url_for('patients') }}" style="padding:10px 16px; background:#1e293b; color:#94a3b8; border-radius:8px; text-decoration:none; display:flex; align-items:center; font-size:.9rem;">✕ Clear</a>
+                {% endif %}
+            </form>
+            <button class="btn-add" onclick="document.getElementById('addModal').classList.add('open')">
+                ＋ Add Patient
+            </button>
+        </div>
+
+        <!-- Patients grid -->
+        {% if patients %}
+            <div class="patients-grid">
+                {% for p in patients %}
+                <a class="patient-card" href="{{ url_for('patient_detail', patient_id=p.id) }}">
+                    <div class="card-header">
+                        <div class="patient-avatar">{{ p.first_name[0] }}{{ p.last_name[0] }}</div>
+                        <div>
+                            <div class="patient-name">{{ p.first_name }} {{ p.last_name }}</div>
+                            <div class="patient-meta">ID #{{ p.id }} · Added {{ p.created_at[:10] }}</div>
+                        </div>
+                    </div>
+                    <div class="patient-tags">
+                        {% if p.age %}<span class="tag tag-age">Age {{ p.age }}</span>{% endif %}
+                        {% if p.gender == 'Male' %}<span class="tag tag-m">♂ Male</span>
+                        {% elif p.gender == 'Female' %}<span class="tag tag-f">♀ Female</span>{% endif %}
+                        {% if p.blood_type %}<span class="tag tag-blood">🩸 {{ p.blood_type }}</span>{% endif %}
+                        {% if p.phone %}<span class="tag tag-age">📞 {{ p.phone }}</span>{% endif %}
+                    </div>
+                    <span class="view-btn">View Record →</span>
+                </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty">
+                <h2>{% if search %}No patients found for "{{ search }}"{% else %}No patients yet{% endif %}</h2>
+                <p>{% if not search %}Click <strong>+ Add Patient</strong> to get started{% endif %}</p>
+            </div>
+        {% endif %}
+    </main>
+</div>
+
+<!-- ── ADD PATIENT MODAL ── -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal">
+        <h2>➕ Add New Patient</h2>
+        <form method="POST">
+            <div class="modal-grid">
+                <div>
+                    <label>First Name *</label>
+                    <input name="first_name" required placeholder="First name">
+                </div>
+                <div>
+                    <label>Last Name *</label>
+                    <input name="last_name" required placeholder="Last name">
+                </div>
+                <div>
+                    <label>Age</label>
+                    <input name="age" type="number" min="0" max="130" placeholder="e.g. 45">
+                </div>
+                <div>
+                    <label>Gender</label>
+                    <select name="gender">
+                        <option value="">-- Select --</option>
+                        <option>Male</option>
+                        <option>Female</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Blood Type</label>
+                    <select name="blood_type">
+                        <option value="">-- Select --</option>
+                        <option>A+</option><option>A-</option>
+                        <option>B+</option><option>B-</option>
+                        <option>AB+</option><option>AB-</option>
+                        <option>O+</option><option>O-</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Phone</label>
+                    <input name="phone" placeholder="+216 xxxxxxxx">
+                </div>
+                <div class="full">
+                    <label>Address</label>
+                    <input name="address" placeholder="Patient address">
+                </div>
+                <div class="full">
+                    <label>Initial Notes</label>
+                    <textarea name="notes" placeholder="Any initial observations…"></textarea>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="document.getElementById('addModal').classList.remove('open')">Cancel</button>
+                <button type="submit" class="btn-submit">Save Patient</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Close modal on outside click
+    document.getElementById('addModal').addEventListener('click', function(e) {
+        if (e.target === this) this.classList.remove('open');
+    });
+</script>
+
+</body>
+</html>

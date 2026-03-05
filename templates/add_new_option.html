@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Survey Platform </title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS-1.css') }}">
+</head>
+<body>
+
+<header class="top-header">
+    <h1>Survey Platform</h1>
+    <span><h1>📋</h1></span>
+</header>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <a href="{{ url_for('static', filename='about_platform.html') }}">🌐 About the Platform</a>
+        <a href="{{ url_for('static', filename='about_dev.html') }}">👤 About the developper</a>
+        <a href="{{ url_for('static', filename='terms.html') }}">⚖️Terms and conditions</a>
+    </aside>
+
+    <main class="content">
+        <form  method="POST">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <ul class="flash-messages">
+                        {% for message in messages %}
+                            <li>{{ message }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}   
+            {% endwith %}
+
+            <input type="text" name="new_option" placeholder="New Option" required><br>
+            <button type="submit">Add Option</button>
+        </form>
+        <button class="btn back-button" onclick="window.history.back();">⬅ Back</button>
+    </main>
+
+</div>
+
+<footer class="footer">
+    <div class="footer-bottom">
+        <p>© 2025 SurveyHub. All rights reserved.</p>
+        <p>Follow us on 
+            <a href="#">Twitter</a> | 
+            <a href="#">Facebook</a> | 
+            <a href="#">Instagram</a>
+        </p>
+    </div>
+</footer>
+
+</body>
+</html>

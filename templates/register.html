@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MedAI — Register Physician</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='CSS-1.css') }}">
+<style>
+  html { background: url('/bg-image') no-repeat center center fixed; background-size: cover; }
+  body { background: rgba(2,16,36,.88); min-height: 100vh; display:flex; flex-direction:column; }
+  .wrap { flex:1; display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+  .box {
+    width:100%; max-width:460px;
+    background:rgba(5,38,89,.7); border:1px solid rgba(84,131,179,.3);
+    border-radius:20px; padding:40px; backdrop-filter:blur(16px);
+    box-shadow:0 24px 60px rgba(2,16,36,.6); animation:fadeIn .4s ease;
+  }
+  .box-header { text-align:center; margin-bottom:28px; }
+  .box-header h2 { font-family:'Syne',sans-serif; font-size:1.4rem; color:#C1E8FF; font-weight:800; letter-spacing:.04em; }
+  .box-header p  { color:#3A5A80; font-size:.8rem; margin-top:4px; letter-spacing:.06em; text-transform:uppercase; }
+  .divider { height:1px; background:linear-gradient(90deg,transparent,rgba(84,131,179,.4),transparent); margin:20px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .full { grid-column:1/-1; }
+  .field { margin-bottom:0; }
+  .submit-btn {
+    width:100%; padding:12px; margin-top:20px;
+    background:#5483B3; border:none; border-radius:10px;
+    color:#021024; font-family:'Syne',sans-serif; font-size:.95rem; font-weight:700;
+    letter-spacing:.04em; cursor:pointer; transition:all .2s;
+  }
+  .submit-btn:hover { background:#7DA0CA; transform:translateY(-1px); box-shadow:0 6px 20px rgba(84,131,179,.35); }
+  .footer { text-align:center; margin-top:20px; font-size:.82rem; color:#3A5A80; }
+  .footer a { color:#7DA0CA; font-weight:600; }
+  .flash-list { margin-bottom:14px; }
+  .flash-list li { background:rgba(239,68,68,.1); border:1px solid rgba(239,68,68,.3); color:#fca5a5; padding:9px 14px; border-radius:8px; font-size:.85rem; list-style:none; }
+</style>
+</head>
+<body>
+<header class="top-header">
+  <h1>🏥 Med<span>AI</span></h1>
+  <span class="header-sub">Smart Hospital Platform</span>
+</header>
+<div class="wrap">
+  <div class="box">
+    <div class="box-header">
+      <h2>⚕️ Physician Registration</h2>
+      <p>Create your clinical account</p>
+    </div>
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}<ul class="flash-list">{% for m in messages %}<li>⚠ {{ m }}</li>{% endfor %}</ul>{% endif %}
+    {% endwith %}
+    <div class="divider"></div>
+    <form method="POST">
+      <div class="grid">
+        <div class="field full">
+          <label>Full Name</label>
+          <input type="text" name="full_name" placeholder="Dr. First Last" required>
+        </div>
+        <div class="field">
+          <label>Username / ID</label>
+          <input type="text" name="username" placeholder="physician_id" required>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" name="password" placeholder="••••••••" required>
+        </div>
+        <div class="field full">
+          <label>Medical Specialty</label>
+          <select name="specialty">
+            <option value="">— Select Specialty —</option>
+            <option>Cardiology</option>
+            <option>Internal Medicine</option>
+            <option>Emergency Medicine</option>
+            <option>Neurology</option>
+            <option>Pulmonology</option>
+            <option>Endocrinology</option>
+            <option>Oncology</option>
+            <option>Pediatrics</option>
+            <option>Surgery</option>
+            <option>General Practice</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="submit-btn">Create Account →</button>
+    </form>
+    <div class="footer">Already registered? <a href="{{ url_for('login') }}">Sign In</a></div>
+  </div>
+</div>
+</body>
+</html>

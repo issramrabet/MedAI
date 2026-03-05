@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MedAI – {{ patient.first_name }} {{ patient.last_name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS-1.css') }}">
+    <style>
+        /* ── resets ── */
+        body{background:#020617}
+        main h1,main p{margin-left:0}
+        button{margin-left:0;margin-top:0}
+        input,select,textarea{margin-left:0;margin-top:0}
+
+        /* ── layout ── */
+        .page-wrap{display:flex;min-height:calc(100vh - 66px)}
+        .sidebar{width:220px;background:#020617;display:flex;flex-direction:column;padding-top:24px;border-right:1px solid #0f2744}
+        .sidebar .nav-label{font-size:.68rem;font-weight:700;letter-spacing:2px;color:#334155;padding:18px 20px 6px;text-transform:uppercase}
+        .sidebar a{color:#94a3b8;padding:11px 20px;text-decoration:none;font-size:.9rem;font-weight:500;transition:all .25s;border-left:3px solid transparent;display:flex;align-items:center;gap:8px}
+        .sidebar a:hover{color:#22d3ee;border-left-color:#22d3ee;background:rgba(34,211,238,.05)}
+        .sidebar .logout{margin-top:auto;border-top:1px solid #0f2744;padding-top:12px}
+        .main{flex:1;padding:28px 32px;overflow-y:auto}
+        .breadcrumb{font-size:.82rem;color:#334155;margin-bottom:20px}
+        .breadcrumb a{color:#38bdf8;text-decoration:none}
+
+        /* ── hero ── */
+        .hero{background:#0b1628;border:1px solid #1e3a5f;border-radius:12px;padding:24px 28px;margin-bottom:24px;display:flex;gap:24px;align-items:flex-start}
+        .avatar{width:64px;height:64px;border-radius:50%;flex-shrink:0;background:linear-gradient(135deg,#22d3ee,#0284c7);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:700;color:#020617}
+        .hero-info h2{color:#e2e8f0;font-size:1.3rem;margin:0 0 4px}
+        .hero-info .sub{color:#64748b;font-size:.85rem;margin-bottom:12px}
+        .tags{display:flex;gap:8px;flex-wrap:wrap}
+        .tag{font-size:.75rem;padding:4px 12px;border-radius:20px;font-weight:500}
+        .tc{background:rgba(34,211,238,.1);color:#22d3ee;border:1px solid rgba(34,211,238,.2)}
+        .tb{background:rgba(56,189,248,.1);color:#38bdf8;border:1px solid rgba(56,189,248,.2)}
+        .tp{background:rgba(244,114,182,.1);color:#f472b6;border:1px solid rgba(244,114,182,.2)}
+        .tr{background:rgba(239,68,68,.1);color:#f87171;border:1px solid rgba(239,68,68,.2)}
+
+        /* ── two column ── */
+        .cols{display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start}
+
+        /* ── card ── */
+        .card{background:#0b1628;border:1px solid #1e3a5f;border-radius:12px;padding:22px;margin-bottom:20px}
+        .card h3{color:#22d3ee;font-size:1rem;margin:0 0 16px;display:flex;align-items:center;gap:8px}
+        .cnt{background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.2);color:#22d3ee;font-size:.72rem;padding:2px 8px;border-radius:20px}
+
+        /* ══════════════════════════════
+           SCAN CARD
+           ══════════════════════════════ */
+        .scan-card{
+            background:#0b1628;
+            border:2px dashed #22d3ee55;
+            border-radius:12px;
+            padding:22px;
+            margin-bottom:20px;
+            position:relative;
+            overflow:hidden;
+        }
+        .scan-card::before{
+            content:'';position:absolute;inset:0;
+            background:radial-gradient(ellipse at top right,rgba(34,211,238,.07),transparent 65%);
+            pointer-events:none;
+        }
+        .scan-card h3{color:#22d3ee;font-size:1rem;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+        .scan-card .sc-desc{color:#475569;font-size:.82rem;margin-bottom:16px}
+
+        /* drop zone */
+        .drop-zone{
+            position:relative;
+            display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+            border:2px dashed #1e3a5f;border-radius:10px;padding:36px 20px;
+            cursor:pointer;transition:all .25s;background:rgba(2,6,23,.35);
+            text-align:center;
+        }
+        .drop-zone:hover,.drop-zone.over{
+            border-color:#22d3ee;background:rgba(34,211,238,.05);
+            box-shadow:0 0 24px rgba(34,211,238,.1);
+        }
+        .drop-zone input[type=file]{
+            position:absolute;inset:0;opacity:0;cursor:pointer;
+            width:100%;height:100%;margin:0;padding:0;border:none;background:none;
+        }
+        .drop-zone .dz-icon{font-size:3.2rem;line-height:1;margin-bottom:4px}
+        .drop-zone .dz-title{font-size:1rem;font-weight:700;color:#e2e8f0}
+        .drop-zone .dz-sub{font-size:.8rem;color:#475569}
+        .drop-zone .dz-fmt{font-size:.72rem;color:#334155;margin-top:2px}
+
+        /* camera btn */
+        .or-row{display:flex;align-items:center;gap:10px;margin:12px 0}
+        .or-row::before,.or-row::after{content:'';flex:1;height:1px;background:#1e293b}
+        .or-row span{color:#334155;font-size:.8rem}
+        .btn-cam{
+            width:100%;padding:11px;border-radius:8px;cursor:pointer;margin:0;
+            background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.2);
+            color:#22d3ee;font-weight:700;font-size:.9rem;
+            display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s;
+        }
+        .btn-cam:hover{background:rgba(34,211,238,.14);transform:none;box-shadow:0 0 10px rgba(34,211,238,.15)}
+
+        /* preview */
+        .sc-preview{display:none;margin-top:14px;position:relative}
+        .sc-preview img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;border:1px solid #1e3a5f}
+        .sc-clear{
+            position:absolute;top:6px;right:6px;background:rgba(2,6,23,.8);
+            border:1px solid #334155;color:#94a3b8;border-radius:50%;
+            width:26px;height:26px;display:flex;align-items:center;justify-content:center;
+            cursor:pointer;font-size:.75rem;margin:0;padding:0;
+        }
+        .sc-clear:hover{border-color:#ef4444;color:#f87171;transform:none;box-shadow:none}
+
+        /* status */
+        .sc-status{display:none;margin-top:12px;padding:10px 14px;border-radius:8px;font-size:.85rem;align-items:center;gap:10px}
+        .sc-status.show{display:flex}
+        .sc-status.loading{background:rgba(34,211,238,.05);border:1px solid rgba(34,211,238,.2);color:#22d3ee}
+        .sc-status.success{background:rgba(16,185,129,.07);border:1px solid rgba(16,185,129,.25);color:#10b981}
+        .sc-status.error{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.25);color:#f87171}
+        .spinner{width:15px;height:15px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+        @keyframes spin{to{transform:rotate(360deg)}}
+
+        /* raw ocr */
+        .raw-btn{background:transparent;border:1px solid #1e293b;color:#475569;padding:4px 12px;font-size:.75rem;border-radius:5px;cursor:pointer;margin:8px 0 0}
+        .raw-btn:hover{border-color:#22d3ee33;color:#64748b;transform:none;box-shadow:none}
+        .raw-box{display:none;background:#0a1120;border:1px solid #1e293b;border-radius:6px;padding:10px;margin-top:6px;font-size:.78rem;color:#475569;font-family:monospace;max-height:90px;overflow-y:auto;white-space:pre-wrap}
+        .raw-box.open{display:block}
+
+        /* install banner */
+        .install-banner{background:rgba(245,158,11,.07);border:1px solid rgba(245,158,11,.25);border-radius:8px;padding:16px;text-align:center}
+        .install-banner p{color:#fbbf24;font-size:.85rem;margin:0 0 4px}
+        .install-banner code{display:block;background:#0f1e36;border-radius:5px;padding:9px 14px;font-size:.78rem;color:#64748b;font-family:monospace;margin-top:8px;text-align:left}
+
+        /* field highlight after fill */
+        .filled{border-color:#10b981 !important;background:rgba(16,185,129,.04) !important;transition:border-color .4s,background .4s}
+
+        /* ── forms ── */
+        .fg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+        .fg .full{grid-column:1/-1}
+        .flbl{display:block;font-size:.73rem;color:#64748b;font-weight:600;text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+        .fi,.fs,.ft{width:100%;background:#0f1e36;border:1px solid #1e3a5f;color:#e2e8f0;padding:9px 12px;border-radius:6px;font-size:.88rem;height:auto;margin:0;font-family:inherit;transition:border-color .3s,background .3s}
+        .ft{height:72px;resize:vertical}
+        .fi:focus,.fs:focus,.ft:focus{outline:none;border-color:#22d3ee}
+        .toggle-btn{background:transparent;border:1px solid #1e3a5f;color:#64748b;padding:6px 14px;font-size:.8rem;border-radius:6px;cursor:pointer;margin:0 0 14px}
+        .toggle-btn:hover{border-color:#22d3ee;color:#22d3ee;transform:none;box-shadow:none}
+        .save-btn{padding:10px 22px;border-radius:8px;cursor:pointer;font-size:.88rem;margin:14px 0 0}
+        .hint-box{background:rgba(34,211,238,.04);border:1px solid rgba(34,211,238,.1);border-radius:8px;padding:9px 13px;margin-bottom:14px;font-size:.82rem;color:#22d3ee}
+
+        /* records */
+        .rec-item{border:1px solid #1e293b;border-radius:8px;padding:14px 16px;margin-bottom:12px}
+        .rec-item:hover{border-color:#22d3ee22}
+        .rec-head{display:flex;justify-content:space-between;margin-bottom:10px}
+        .rec-date{font-size:.82rem;color:#22d3ee;font-weight:600}
+        .rec-doc{font-size:.75rem;color:#475569}
+        .rlbl{display:block;font-size:.72rem;color:#475569;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px}
+        .rval{font-size:.88rem;color:#cbd5e1;margin-bottom:8px}
+
+        /* alerts */
+        .al-item{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 14px;border-radius:8px;margin-bottom:10px}
+        .al-critical{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3)}
+        .al-warning{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3)}
+        .al-info{background:rgba(34,211,238,.05);border:1px solid rgba(34,211,238,.15)}
+        .al-badge{font-size:.7rem;font-weight:700;text-transform:uppercase;padding:2px 8px;border-radius:10px;margin-bottom:4px;display:inline-block}
+        .b-critical{background:rgba(239,68,68,.2);color:#f87171}
+        .b-warning{background:rgba(245,158,11,.2);color:#fbbf24}
+        .b-info{background:rgba(34,211,238,.1);color:#22d3ee}
+        .al-txt{color:#e2e8f0;font-size:.87rem}
+        .dismiss-btn{background:transparent;border:1px solid #334155;color:#64748b;padding:4px 10px;font-size:.75rem;border-radius:4px;cursor:pointer;margin:0;flex-shrink:0}
+        .dismiss-btn:hover{border-color:#ef4444;color:#f87171;transform:none;box-shadow:none}
+
+        /* AI */
+        .ai-card{background:#0b1628;border:1px solid #1e3a5f;border-radius:12px;padding:22px;margin-bottom:20px}
+        .ai-card h3{color:#22d3ee;font-size:1rem;margin:0 0 12px}
+        .risk-badge{display:inline-block;padding:6px 18px;border-radius:20px;font-weight:700;font-size:.88rem;margin-bottom:14px}
+        .r-low{background:rgba(16,185,129,.15);color:#10b981;border:1px solid rgba(16,185,129,.3)}
+        .r-moderate{background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.3)}
+        .r-high{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.3)}
+        .r-critical{background:rgba(239,68,68,.25);color:#fca5a5;border:1px solid #ef4444;animation:pulse 1.5s infinite}
+        @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
+        .ai-list{list-style:none;padding:0;margin:0 0 12px}
+        .ai-list li{font-size:.85rem;color:#cbd5e1;padding:5px 0;border-bottom:1px solid #0f2744;display:flex;gap:8px}
+        .ai-list li:last-child{border:none}
+        .ai-list li::before{content:'›';color:#22d3ee;font-weight:700;flex-shrink:0}
+        .ais{margin-bottom:14px}
+        .ais-t{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#475569;margin-bottom:6px}
+        .ai-box{background:rgba(34,211,238,.04);border:1px solid rgba(34,211,238,.12);border-radius:8px;padding:12px;margin-bottom:12px}
+        .ai-box h4{color:#22d3ee;font-size:.78rem;text-transform:uppercase;letter-spacing:1px;margin:0 0 8px}
+        .reasoning{background:#0f1e36;border:1px solid #1e293b;border-radius:8px;padding:12px;font-size:.84rem;color:#94a3b8;line-height:1.6;font-style:italic}
+        .btn-ai{width:100%;padding:12px;border-radius:8px;cursor:pointer;font-size:.9rem;font-weight:700;margin:0;display:flex;align-items:center;justify-content:center;gap:8px}
+        .btn-ai:disabled{opacity:.5;cursor:not-allowed}
+        .ai-spin{display:none;color:#64748b;font-size:.85rem;text-align:center;padding:20px}
+        .ai-spin.show{display:block}
+        .ai-out{display:none}
+        .ai-out.visible{display:block}
+        .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+        .chip{font-size:.75rem;padding:3px 10px;border-radius:12px;background:rgba(34,211,238,.08);color:#22d3ee;border:1px solid rgba(34,211,238,.15)}
+        .chip-r{background:rgba(239,68,68,.08);color:#f87171;border-color:rgba(239,68,68,.2)}
+        .chip-a{background:rgba(245,158,11,.08);color:#fbbf24;border-color:rgba(245,158,11,.2)}
+        .chip-g{background:rgba(16,185,129,.08);color:#10b981;border-color:rgba(16,185,129,.2)}
+
+        /* flash */
+        .flashes{list-style:none;padding:0;margin:0 0 18px}
+        .flashes li{background:rgba(16,185,129,.1);border:1px solid #10b981;color:#6ee7b7;padding:10px 14px;border-radius:6px;font-size:.9rem}
+    </style>
+</head>
+<body>
+
+<header class="top-header">
+    <h1>🏥 MedAI</h1>
+    <span style="color:#64748b;font-size:.85rem;">Smart Hospital Platform</span>
+</header>
+
+<div class="page-wrap">
+    <aside class="sidebar">
+        <span class="nav-label">Navigation</span>
+        <a href="{{ url_for('patients') }}">🧑‍⚕️ Patients</a>
+        <a href="{{ url_for('alerts') }}">🔔 Alerts</a>
+        <div class="logout"><a href="{{ url_for('logout') }}">🚪 Logout</a></div>
+    </aside>
+
+    <main class="main">
+        <div class="breadcrumb">
+            <a href="{{ url_for('patients') }}">← Patients</a> / {{ patient.first_name }} {{ patient.last_name }}
+        </div>
+
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}<ul class="flashes">{% for m in messages %}<li>✓ {{ m }}</li>{% endfor %}</ul>{% endif %}
+        {% endwith %}
+
+        <!-- hero -->
+        <div class="hero">
+            <div class="avatar">{{ patient.first_name[0] }}{{ patient.last_name[0] }}</div>
+            <div class="hero-info">
+                <h2>{{ patient.first_name }} {{ patient.last_name }}</h2>
+                <div class="sub">ID #{{ patient.id }} · {{ patient.created_at[:10] }}{% if patient.phone %} · 📞 {{ patient.phone }}{% endif %}</div>
+                <div class="tags">
+                    {% if patient.age %}<span class="tag tc">Age {{ patient.age }}</span>{% endif %}
+                    {% if patient.gender == 'Male' %}<span class="tag tb">♂ Male</span>
+                    {% elif patient.gender == 'Female' %}<span class="tag tp">♀ Female</span>{% endif %}
+                    {% if patient.blood_type %}<span class="tag tr">🩸 {{ patient.blood_type }}</span>{% endif %}
+                    {% if patient.address %}<span class="tag tc">📍 {{ patient.address }}</span>{% endif %}
+                </div>
+                {% if patient.notes %}<p style="margin-top:10px;color:#64748b;font-size:.85rem;">📝 {{ patient.notes }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="cols">
+        <!-- ══════ LEFT ══════ -->
+        <div>
+
+            <!-- ╔═══════════════════════════════╗
+                 ║   📷 SCAN CARD  (always shown)  ║
+                 ╚═══════════════════════════════╝ -->
+            <div class="scan-card">
+                <h3>📷 Scan Handwritten Note</h3>
+                <p class="sc-desc">Upload or photograph a paper doctor note — EasyOCR reads the handwriting and fills the record form automatically.</p>
+
+                <!-- ── Drop zone ── always visible ── -->
+                <div class="drop-zone" id="dropZone"
+                     ondragover="event.preventDefault();this.classList.add('over')"
+                     ondragleave="this.classList.remove('over')"
+                     ondrop="onDrop(event)">
+                    <input type="file" id="fileInput" accept="image/*" onchange="onFile(this.files[0])">
+                    <div class="dz-icon">📄</div>
+                    <div class="dz-title">Drop image here &nbsp;or&nbsp; click to browse</div>
+                    <div class="dz-sub">Works best with a clear, well-lit photo of the note</div>
+                    <div class="dz-fmt">JPG · PNG · TIFF · BMP &nbsp;|&nbsp; max 16 MB</div>
+                </div>
+
+                <!-- ── Camera ── -->
+                <div class="or-row"><span>or use camera</span></div>
+                <button type="button" class="btn-cam" onclick="document.getElementById('camInput').click()">
+                    📸&nbsp; Take Photo with Camera
+                </button>
+                <input type="file" id="camInput" accept="image/*" capture="environment"
+                       style="display:none" onchange="onFile(this.files[0])">
+
+                <!-- ── Preview ── -->
+                <div class="sc-preview" id="scPreview">
+                    <img id="scImg" src="" alt="preview">
+                    <button type="button" class="sc-clear" onclick="clearScan()" title="Remove">✕</button>
+                </div>
+
+                <!-- ── Status ── -->
+                <div class="sc-status" id="scStatus">
+                    <div class="spinner" id="scSpinner"></div>
+                    <span id="scMsg"></span>
+                </div>
+
+                <!-- ── Raw OCR ── -->
+                <div id="rawWrap" style="display:none">
+                    <button type="button" class="raw-btn"
+                            onclick="document.getElementById('rawBox').classList.toggle('open')">
+                        👁 Show / hide raw OCR text
+                    </button>
+                    <div class="raw-box" id="rawBox"></div>
+                </div>
+            </div>
+            <!-- end scan-card -->
+
+            <!-- ── ADD RECORD FORM ── -->
+            <div class="card">
+                <h3>📋 Medical Records <span class="cnt">{{ records | length }}</span></h3>
+                <button class="toggle-btn" id="toggleRecBtn" onclick="toggleEl('recForm',this)">➕ Add Record</button>
+
+                <div id="recForm" style="display:none">
+                    <div class="hint-box">💡 Use the <strong>📷 Scan</strong> card above to auto-fill these fields from a photo.</div>
+                    <form method="POST">
+                        <input type="hidden" name="action" value="add_record">
+                        <div class="fg">
+                            <div>
+                                <label class="flbl">Visit Date *</label>
+                                <input class="fi" type="date" name="visit_date" id="f_visit_date" required>
+                            </div>
+                            <div>
+                                <label class="flbl">Vitals (BP, HR…)</label>
+                                <input class="fi" name="vitals" id="f_vitals" placeholder="BP 120/80, HR 72">
+                            </div>
+                            <div class="full">
+                                <label class="flbl">Symptoms</label>
+                                <textarea class="ft" name="symptoms" id="f_symptoms" placeholder="Reported symptoms…"></textarea>
+                            </div>
+                            <div class="full">
+                                <label class="flbl">Diagnosis</label>
+                                <textarea class="ft" name="diagnosis" id="f_diagnosis" placeholder="Clinical diagnosis…"></textarea>
+                            </div>
+                            <div>
+                                <label class="flbl">Treatment</label>
+                                <input class="fi" name="treatment" id="f_treatment" placeholder="Prescribed treatment">
+                            </div>
+                            <div>
+                                <label class="flbl">Prescription / Rx</label>
+                                <input class="fi" name="prescription" id="f_prescription" placeholder="Medications…">
+                            </div>
+                            <div class="full">
+                                <label class="flbl">Doctor Notes</label>
+                                <textarea class="ft" name="doctor_notes" id="f_doctor_notes" placeholder="Private notes…"></textarea>
+                            </div>
+                        </div>
+                        <button type="submit" class="save-btn">💾 Save Record</button>
+                    </form>
+                    <hr style="border-color:#1e293b;margin:18px 0">
+                </div>
+
+                {% if records %}
+                    {% for r in records %}
+                    <div class="rec-item">
+                        <div class="rec-head">
+                            <span class="rec-date">📅 {{ r.visit_date }}</span>
+                            <span class="rec-doc">Dr. {{ r.doctor_username }}</span>
+                        </div>
+                        {% if r.vitals %}<div class="rlbl">Vitals</div><div class="rval">{{ r.vitals }}</div>{% endif %}
+                        {% if r.symptoms %}<div class="rlbl">Symptoms</div><div class="rval">{{ r.symptoms }}</div>{% endif %}
+                        {% if r.diagnosis %}<div class="rlbl">Diagnosis</div><div class="rval">{{ r.diagnosis }}</div>{% endif %}
+                        {% if r.treatment %}<div class="rlbl">Treatment</div><div class="rval">{{ r.treatment }}</div>{% endif %}
+                        {% if r.prescription %}<div class="rlbl">Prescription</div><div class="rval">{{ r.prescription }}</div>{% endif %}
+                        {% if r.doctor_notes %}<div class="rlbl">Notes</div><div class="rval" style="color:#475569">{{ r.doctor_notes }}</div>{% endif %}
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color:#334155;text-align:center;padding:16px 0;font-size:.9rem">No records yet.</p>
+                {% endif %}
+            </div>
+
+            <!-- ── ALERTS ── -->
+            <div class="card">
+                <h3>🔔 Active Alerts <span class="cnt">{{ alerts | length }}</span></h3>
+                <button class="toggle-btn" onclick="toggleEl('alForm',this)">➕ Add Alert</button>
+                <div id="alForm" style="display:none">
+                    <form method="POST">
+                        <input type="hidden" name="action" value="add_alert">
+                        <label class="flbl">Type</label>
+                        <select class="fs" name="alert_type" style="width:100%;margin-bottom:10px">
+                            <option value="info">ℹ️ Info</option>
+                            <option value="warning">⚠️ Warning</option>
+                            <option value="critical">🚨 Critical</option>
+                        </select>
+                        <label class="flbl">Message</label>
+                        <textarea class="ft" name="alert_message" required placeholder="Alert message…" style="width:100%"></textarea>
+                        <button type="submit" class="save-btn">Create Alert</button>
+                    </form>
+                    <hr style="border-color:#1e293b;margin:16px 0">
+                </div>
+                {% if alerts %}
+                    {% for a in alerts %}
+                    <div class="al-item al-{{ a.alert_type }}">
+                        <div>
+                            <span class="al-badge b-{{ a.alert_type }}">{{ a.alert_type }}</span>
+                            <div class="al-txt">{{ a.message }}</div>
+                            <div style="font-size:.72rem;color:#475569;margin-top:3px">{{ a.created_at[:16] }}</div>
+                        </div>
+                        <form method="POST" style="margin:0">
+                            <input type="hidden" name="action" value="dismiss_alert">
+                            <input type="hidden" name="alert_id" value="{{ a.id }}">
+                            <button class="dismiss-btn">✕</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color:#334155;font-size:.9rem;text-align:center;padding:10px 0">No active alerts.</p>
+                {% endif %}
+            </div>
+
+        </div><!-- end left -->
+
+        <!-- ══════ RIGHT ══════ -->
+        <div>
+            <div class="ai-card">
+                <h3>🤖 AI Clinical Assistant</h3>
+                <p style="color:#475569;font-size:.83rem;margin-bottom:16px">
+                    medspaCy NER + Groq LLaMA 3.3 70B · Risk assessment from all patient records.
+                </p>
+                <button class="btn-ai" id="aiBtn" onclick="runAI({{ patient.id }})">⚡ Run AI Analysis</button>
+                <div class="ai-spin" id="aiSpin">🔄 Analyzing…</div>
+                <div class="ai-out" id="aiOut"></div>
+            </div>
+
+            <div class="card">
+                <h3>📊 Summary</h3>
+                <table style="font-size:.85rem;width:100%;border-collapse:collapse">
+                    {% if patient.age %}<tr><td style="color:#64748b;padding:5px 0">Age</td><td style="color:#e2e8f0">{{ patient.age }} yrs</td></tr>{% endif %}
+                    {% if patient.gender %}<tr><td style="color:#64748b;padding:5px 0">Gender</td><td style="color:#e2e8f0">{{ patient.gender }}</td></tr>{% endif %}
+                    {% if patient.blood_type %}<tr><td style="color:#64748b;padding:5px 0">Blood</td><td style="color:#f87171;font-weight:600">{{ patient.blood_type }}</td></tr>{% endif %}
+                    {% if patient.phone %}<tr><td style="color:#64748b;padding:5px 0">Phone</td><td style="color:#e2e8f0">{{ patient.phone }}</td></tr>{% endif %}
+                    <tr><td style="color:#64748b;padding:5px 0">Records</td><td style="color:#22d3ee;font-weight:600">{{ records|length }}</td></tr>
+                    <tr><td style="color:#64748b;padding:5px 0">Alerts</td><td style="color:{% if alerts %}#f59e0b{% else %}#10b981{% endif %};font-weight:600">{{ alerts|length }}</td></tr>
+                </table>
+            </div>
+
+            {% if prediction %}
+            <div class="card">
+                <h3>📈 Last AI Assessment</h3>
+                <div id="savedPred"></div>
+                <p style="color:#334155;font-size:.74rem;margin-top:8px">{{ prediction.created_at[:16] }}</p>
+                <script id="predData" type="application/json">{{ prediction.result_json | safe }}</script>
+            </div>
+            {% endif %}
+        </div><!-- end right -->
+        </div><!-- end cols -->
+    </main>
+</div>
+
+<script>
+// ── toggles ───────────────────────────────────────────────────
+function toggleEl(id, btn) {
+    const el = document.getElementById(id);
+    el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+// ══════════════════════════════════════════════════════════════
+//  SCAN
+// ══════════════════════════════════════════════════════════════
+function setStatus(msg, type) {
+    const bar  = document.getElementById('scStatus');
+    const txt  = document.getElementById('scMsg');
+    const spin = document.getElementById('scSpinner');
+    if (!bar) return;
+    txt.textContent   = msg;
+    bar.className     = 'sc-status show ' + type;
+    spin.style.display = type === 'loading' ? 'block' : 'none';
+}
+
+function clearScan() {
+    const p = document.getElementById('scPreview');
+    if (p) p.style.display = 'none';
+    const r = document.getElementById('rawWrap');
+    if (r) r.style.display = 'none';
+    const b = document.getElementById('scStatus');
+    if (b) b.className = 'sc-status';
+    const fi = document.getElementById('fileInput');
+    if (fi) fi.value = '';
+}
+
+function highlight(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('filled');
+    setTimeout(() => el.classList.remove('filled'), 3500);
+}
+
+function fillForm(s) {
+    const map = {symptoms:'f_symptoms', diagnosis:'f_diagnosis',
+                 treatment:'f_treatment', prescription:'f_prescription',
+                 vitals:'f_vitals', doctor_notes:'f_doctor_notes'};
+    let n = 0;
+    for (const [k,id] of Object.entries(map)) {
+        if (s[k] && s[k].trim()) {
+            document.getElementById(id).value = s[k].trim();
+            highlight(id); n++;
+        }
+    }
+    return n;
+}
+
+async function onFile(file) {
+    if (!file) return;
+
+    // show preview
+    const reader = new FileReader();
+    reader.onload = e => {
+        document.getElementById('scImg').src = e.target.result;
+        document.getElementById('scPreview').style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+
+    // open record form so user sees it fill
+    document.getElementById('recForm').style.display = 'block';
+    document.getElementById('recForm').scrollIntoView({behavior:'smooth'});
+
+    setStatus('🔄 Running TrOCR handwriting recognition… (10–20 sec first run)', 'loading');
+
+    const fd = new FormData();
+    fd.append('image', file);
+
+    try {
+        const res  = await fetch('/api/scan', {method:'POST', body:fd});
+        const data = await res.json();
+
+        if (!res.ok || data.error) {
+            setStatus('❌ ' + (data.error || 'OCR failed'), 'error');
+            return;
+        }
+
+        // show raw text
+        if (data.raw_text) {
+            document.getElementById('rawBox').textContent = data.raw_text;
+            document.getElementById('rawWrap').style.display = 'block';
+        }
+
+        const n = fillForm(data.structured);
+        setStatus(`✅ OCR complete — ${data.lines.length} line(s) read, ${n} field(s) filled`, 'success');
+
+    } catch(e) {
+        setStatus('❌ Network error: ' + e.message, 'error');
+    }
+}
+
+function onDrop(e) {
+    e.preventDefault();
+    document.getElementById('dropZone').classList.remove('over');
+    const file = e.dataTransfer.files[0];
+    if (file) onFile(file);
+}
+
+// ══════════════════════════════════════════════════════════════
+//  AI PREDICTION
+// ══════════════════════════════════════════════════════════════
+const LC = {low:'r-low',moderate:'r-moderate',medium:'r-moderate',high:'r-high',critical:'r-critical'};
+const LE = {low:'🟢',moderate:'🟡',medium:'🟡',high:'🔴',critical:'🚨'};
+
+function renderAI(d, box) {
+    const lvl = (d.level||'low').toLowerCase();
+    let h = `<span class="risk-badge ${LC[lvl]||'r-low'}">${LE[lvl]||''} ${lvl.toUpperCase()} RISK</span>`;
+    h += `<p style="color:#94a3b8;font-size:.83rem;margin-bottom:14px">${d.summary||''}</p>`;
+    if (d.risks?.length)       { h+=`<div class="ais"><div class="ais-t">⚠️ Risk Factors</div><ul class="ai-list">`; d.risks.forEach(r=>{h+=`<li>${r}</li>`}); h+=`</ul></div>`; }
+    if (d.suggestions?.length) { h+=`<div class="ai-box"><h4>💡 Suggestions</h4><ul class="ai-list">`; d.suggestions.forEach(s=>{h+=`<li>${s}</li>`}); h+=`</ul></div>`; }
+    if (d.diagnoses?.length)   { h+=`<div class="ais"><div class="ais-t">🏥 Diagnoses</div><div class="chips">`; d.diagnoses.forEach(x=>{h+=`<span class="chip chip-r">${typeof x==='object'?x.name:x}</span>`}); h+=`</div></div>`; }
+    if (d.medications?.length) { h+=`<div class="ais"><div class="ais-t">💊 Medications</div><div class="chips">`; d.medications.forEach(x=>{h+=`<span class="chip chip-g">${typeof x==='object'?x.name:x}</span>`}); h+=`</div></div>`; }
+    if (d.allergies?.length)   { h+=`<div class="ais"><div class="ais-t">🚫 Allergies</div><div class="chips">`; d.allergies.forEach(x=>{h+=`<span class="chip chip-a">${typeof x==='object'?x.substance:x}</span>`}); h+=`</div></div>`; }
+    if (d.reasoning)           { h+=`<div class="ais"><div class="ais-t">🧠 Reasoning</div><div class="reasoning">${d.reasoning}</div></div>`; }
+    box.innerHTML = h;
+    box.classList.add('visible');
+}
+
+async function runAI(pid) {
+    const btn  = document.getElementById('aiBtn');
+    const spin = document.getElementById('aiSpin');
+    const out  = document.getElementById('aiOut');
+    btn.disabled=true; btn.innerHTML='⏳ Analyzing…';
+    spin.classList.add('show'); out.classList.remove('visible');
+    try {
+        const res  = await fetch(`/api/predict/${pid}`,{method:'POST'});
+        const data = await res.json();
+        spin.classList.remove('show');
+        data.error ? (out.innerHTML=`<p style="color:#ef4444">⚠️ ${data.error}</p>`, out.classList.add('visible'))
+                   : renderAI(data, out);
+    } catch(e) {
+        spin.classList.remove('show');
+        out.innerHTML='<p style="color:#ef4444">⚠️ Request failed.</p>';
+        out.classList.add('visible');
+    } finally { btn.disabled=false; btn.innerHTML='⚡ Run AI Analysis'; }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('predData');
+    if (el) try { renderAI(JSON.parse(el.textContent), document.getElementById('savedPred')); } catch(e){}
+});
+</script>
+</body>
+</html>

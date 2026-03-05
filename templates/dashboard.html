@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Survey Platform </title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='CSS-1.css') }}">
+</head>
+<body>
+
+<header class="top-header">
+    <h1>Survey Platform</h1>
+    <span><h1>📋</h1></span>
+</header>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <a href="{{ url_for('static', filename='about_platform.html') }}">🌐 About the Platform</a>
+        <a href="{{ url_for('static', filename='about_dev.html') }}">👤 About the developper</a>
+        <a href="{{ url_for('static', filename='terms.html') }}">⚖️Terms and conditions</a>
+        <a href="{{ url_for('logout') }}">🚪Logout</a>
+    </aside>
+
+    <main class="content">
+        <h1>Dashboard</h1>
+
+
+    <form method="POST">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    <ul class="flash-messages">
+                        {% for message in messages %}
+                            <li>{{ message }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}   
+            {% endwith %}
+        <input name="survey_code" placeholder="Survey Code" required>
+        <button type="submit">Vote</button>
+    </form>
+    <br>
+    <button class="btn back-button" onclick="window.history.back();">⬅ Back</button>
+
+    <br>
+    <a href="{{ url_for('create_survey') }}"><button>Create Survey</button></a><br>
+    <a href="{{ url_for('manage_survey_login') }}"><button>Manage Survey</button></a><br>
+    </main>
+
+</div>
+
+<footer class="footer">
+    <div class="footer-bottom">
+        <p>© 2025 SurveyHub. All rights reserved.</p>
+        <p>Follow us on 
+            <a href="#">Twitter</a> | 
+            <a href="#">Facebook</a> | 
+            <a href="#">Instagram</a>
+        </p>
+    </div>
+</footer>
+
+</body>
+</html>
